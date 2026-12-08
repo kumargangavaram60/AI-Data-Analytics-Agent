@@ -3,6 +3,7 @@ import pandas as pd
 import io
 import json
 from services.analysis_service import analyze_dataset
+from database.dataset_store import store_dataset
 
 router = APIRouter()
 
@@ -22,6 +23,7 @@ async def analyze_file(file: UploadFile = File(...)):
         # Basic cleaning and processing
         # Convert it to JSON for analysis
         result = await analyze_dataset(df, file.filename)
+        result["dataset_id"] = store_dataset(df)
         return {"status": "success", "data": result}
         
     except Exception as e:

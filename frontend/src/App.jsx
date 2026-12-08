@@ -21,6 +21,7 @@ function App() {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [activeTab, setActiveTab] = useState('explorer');
+  const [datasetId, setDatasetId] = useState(null);
 
   // Table pagination and search state
   const [tableSearch, setTableSearch] = useState('');
@@ -97,6 +98,7 @@ function App() {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       setAnalysis(response.data.data);
+      setDatasetId(response.data.data.dataset_id || null);
     } catch (error) {
       console.error("Error uploading file:", error);
       alert("Failed to analyze dataset.");
@@ -128,6 +130,7 @@ function App() {
   const handleClearFile = () => {
     setFile(null);
     setAnalysis(null);
+    setDatasetId(null);
     setChatHistory([]);
     setTableSearch('');
     setTablePage(1);
@@ -148,6 +151,7 @@ function App() {
     try {
       const response = await axios.post(`${API_BASE_URL}/api/v1/chat`, {
         query: queryText,
+        dataset_id: datasetId,
         dataset_context: {
           columns: analysis.columns,
           summary_stats: analysis.summary_stats,
