@@ -1,96 +1,117 @@
 # AI Data Analyst Agent
 
-A full-stack, production-ready AI Data Analyst platform that allows users to upload datasets and receive AI-generated insights, machine learning predictions (Time Series Forecasting), and interactive visualizations.
+A web application for exploring CSV and Excel datasets. Upload a file to view
+summary statistics, missing values, charts, automated insights, and (when
+suitable date and numeric columns are present) a 30-period time-series
+forecast. You can also ask questions about the uploaded data in natural
+language.
 
-## 🚀 Architecture Overview
+## Features
 
-- **Frontend:** React (Vite), Tailwind CSS, Recharts, Lucide Icons
-- **Backend:** FastAPI, Python, Pandas, Prophet, Scikit-learn
-- **AI/LLM:** Groq API (llama3-70b-8192) for fast, structured insights and chat context.
-- **Memory/Vector DB:** FAISS + SentenceTransformers to persist and retrieve query history context intelligently.
+- Upload `.csv` and `.xlsx` files.
+- View row counts, column summaries, missing-value counts, and a searchable
+  preview of up to 100 rows.
+- Create line, bar, and area charts from dataset columns.
+- Generate insights, anomaly notes, and recommendations with the Groq API.
+- Automatically forecast a numeric series against a detected date/time column
+  using Prophet.
+- Ask common data questions such as totals, averages, minimums, maximums, row
+  counts, missing-value counts, and top/bottom records. These supported
+  calculations run against the full uploaded dataset, not just the preview.
+- Use Groq-powered conversational answers for questions outside the supported
+  deterministic calculations.
 
-## 📁 Project Structure
+## Technology
 
+- **Frontend:** React, Vite, Tailwind CSS, Recharts, Axios
+- **Backend:** FastAPI, Pandas, scikit-learn, Prophet
+- **AI:** Groq API
+- **Conversation memory:** SentenceTransformers and FAISS
+
+## Requirements
+
+- Python 3.10 or later (Python 3.13 is supported by the current dependency
+  install on Windows).
+- Node.js and npm.
+- A Groq API key for AI-generated insights and conversational answers.
+
+Without a Groq key, dataset uploads and supported deterministic calculations
+can still work; AI-generated conversational answers require the key.
+
+## Run on Windows
+
+Open PowerShell in the repository directory.
+
+### 1. Install backend dependencies
+
+```powershell
+cd backend
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
-ai-data-analyst-agent/
-├── frontend/             # React (Vite) + Tailwind CSS + Recharts
-├── backend/              # FastAPI Python Backend
-│   ├── routes/           # API endpoints (analyze, chat)
-│   ├── services/         # Orchestration (Groq LLM calls, Dataset analysis)
-│   ├── ml/               # Machine Learning (Prophet Time Series, Sklearn)
-│   ├── prompts/          # LLM Prompt Templates
-│   ├── utils/            # Data processing utilities
-│   ├── database/         # FAISS Vector Memory System
-│   ├── main.py           # FastAPI Entry Point
-│   └── requirements.txt  # Python dependencies
-├── tests/                # Pytest unit tests
-└── README.md             # Documentation
+
+Set the Groq key for the current PowerShell session if you want AI-generated
+insights and chat:
+
+```powershell
+$env:GROQ_API_KEY = "your_groq_api_key"
 ```
 
-## 🧠 Core Features
+Start the backend:
 
-1. **Natural Language Querying:** Ask questions about your dataset via the chat interface, retaining context through FAISS vector memory.
-2. **Automated Insights:** Automatically extracts Trends, Anomalies, and Recommendations using Groq's LLMs.
-3. **Machine Learning Predictions:** Detects Date and Numeric columns to automatically run Time Series Forecasting using Prophet.
-4. **Data Visualizations:** Dynamic UI that plots ML forecasts or displays insights effectively using `recharts`.
+```powershell
+python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
+```
 
-## ⚙️ Setup & Installation
+### 2. Run the frontend
 
-### Backend
-1. Navigate to the backend directory:
-   ```bash
-   cd backend
-   ```
-2. Create a virtual environment and install dependencies:
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   pip install -r requirements.txt
-   ```
-3. Set your Groq API Key:
-   ```bash
-   export GROQ_API_KEY="your_api_key_here" # On Windows: set GROQ_API_KEY=...
-   ```
-4. Run the server:
-   ```bash
-   uvicorn main:app --reload --host 0.0.0.0 --port 8000
-   ```
+In a second PowerShell window, from the repository directory:
 
-### Frontend
-1. Navigate to the frontend directory:
-   ```bash
-   cd frontend
-   ```
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Start the dev server:
-   ```bash
-   npm run dev
-   ```
+```powershell
+cd frontend
+npm install
+npm run dev
+```
 
-## 🚀 Deployment Guide
+Open the Vite URL printed in the terminal (usually
+`http://localhost:5173`). The frontend's development API requests go to
+`http://127.0.0.1:8000`.
 
-### Backend (Render / Heroku)
-1. Add a `Procfile` for Heroku/Render or simply set the start command to:
-   ```bash
-   uvicorn main:app --host 0.0.0.0 --port $PORT
-   ```
-2. Make sure to define the `GROQ_API_KEY` in your environment variables.
+### Build and serve the frontend from FastAPI
 
-### Frontend (Vercel / Netlify)
-1. In the frontend directory, the build command is `npm run build`.
-2. Ensure the output directory is `dist`.
-3. Set any API base URLs to point to your live backend domain instead of `localhost:8000`.
+From `frontend`, build the production assets:
 
-### Docker
-A generic Dockerfile can be added to the backend directory:
-```dockerfile
-FROM python:3.10-slim
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install -r requirements.txt
-COPY . .
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+```powershell
+npm run build
+```
+
+Then start the backend from `backend` as above and open
+`http://localhost:8000`. FastAPI serves the built frontend when
+`frontend/dist` exists.
+
+## API
+
+- `POST /api/v1/analyze` — upload a CSV or Excel file for analysis.
+- `POST /api/v1/chat` — ask a question about an uploaded dataset.
+- `GET /docs` — interactive API documentation.
+
+## Dataset handling notes
+
+- The explorer preview contains up to 100 rows, but supported calculations
+  operate on the complete dataframe retained by the running backend.
+- Uploaded data is stored in memory and is lost when the backend process
+  restarts. It is not a persistent database.
+- Forecasting is attempted only when the dataset has a recognizable date/time
+  column and a numeric column.
+- Supported upload formats are CSV and Excel `.xlsx`; other formats are not
+  accepted.
+- The chat assistant is not an unrestricted SQL or Python query engine.
+
+## Tests
+
+From the repository root, activate the backend virtual environment and run:
+
+```powershell
+.\backend\venv\Scripts\python.exe -m pytest tests -q
 ```
